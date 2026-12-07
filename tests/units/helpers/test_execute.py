@@ -130,13 +130,16 @@ class TestInvalidPopupSettingsStopTheRunBeforeAnySession:
         ({"permissions": {"camera": "yes_please"}}, None, ["permissions.camera", "'yes_please'"]),
         ({"permissions": {"telepathy": "allow"}}, None, ["Unknown permission 'telepathy'"]),
         ({}, [_SWIPE], ["popup_rules.json", "popup_rules['Rate Us'].action.type", "'swipe'"]),
-    ], ids=["unknown action", "missing detect", "wrong check", "permission value", "permission name", "rules file"])
+        ({}, "[" + json.dumps(_RULE)[:-1] + ', "action": {"type": "back"}}]',
+         ["popup_rules.json: 'action' is written twice in one object"]),
+    ], ids=["unknown action", "missing detect", "wrong check", "permission value", "permission name", "rules file",
+            "rules file key twice"])
     @pytest.mark.parametrize("entry", [execute_module.run_project, execute_module.dryrun_main], ids=["execute", "dry_run"])
     def test_the_error_names_the_bad_field_and_value(self, tmp_path, monkeypatch, capsys, entry, config, rules_file, expected):
         monkeypatch.setenv("COLUMNS", "400")
         _make_project(tmp_path, _APPIUM_CONFIG + (yaml.safe_dump(config) if config else ""))
         if rules_file is not None:
-            (tmp_path / "popup_rules.json").write_text(json.dumps(rules_file))
+            (tmp_path / "popup_rules.json").write_text(rules_file if isinstance(rules_file, str) else json.dumps(rules_file))
         folder = str(tmp_path)
         with pytest.raises(SystemExit) as stopped:
             entry(folder, use_printer=False)
